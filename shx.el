@@ -348,7 +348,9 @@ This is robust to various styles of quoting and escaping."
         ("" " ")
         ("" "\""))
       token))
-   (ignore-errors (split-string-and-unquote str))))
+   (ignore-error
+       (end-of-file invalid-read-syntax)
+     (split-string-and-unquote str))))
 
 (defun shx--replace-from-list (patterns str)
   "Replace multiple PATTERNS in STR -- in the supplied order."
@@ -1148,7 +1150,8 @@ See the function `shx-mode' for details."
 This function only works when the shx minor mode is active."
   (and shx-mode shx-comint-advise
        ;; `recenter'ing errors when this isn't the active buffer:
-       (ignore-errors (comint-show-maximum-output))))
+       (eq (current-buffer) (window-buffer))
+       (comint-show-maximum-output)))
 
 (defun shx-flash-prompt (&rest _args)
   "Flash the text on the line with the highlight face."
