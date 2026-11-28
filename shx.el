@@ -7,7 +7,7 @@
 ;; URL: https://github.com/riscy/shx-for-emacs
 ;; SPDX-License-Identifier: GPL-3.0-or-later
 ;; Package-Requires: ((emacs "27.1"))
-;; Version: 1.5.2
+;; Version: 2.0.0
 
 ;;; Commentary:
 
