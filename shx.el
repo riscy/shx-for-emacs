@@ -640,10 +640,13 @@ LINE-STYLE (for example `w lp`); insert the plot in the buffer."
 
 (defun shx--asynch-funcall (function &optional args delay)
   "Run FUNCTION with ARGS in the buffer after a short DELAY."
-  (run-at-time
-   (or delay 0.2)
-   nil
-   `(lambda () (with-current-buffer ,shx-buffer ,(cons function args)))))
+  (let ((buffer shx-buffer))
+    (run-at-time
+     (or delay 0.2)
+     nil
+     (lambda ()
+       (when (buffer-live-p buffer)
+         (with-current-buffer buffer (apply function args)))))))
 
 (defun shx--asynch-run (command)
   "Run shell COMMAND asynchronously; bring the results over when done.
