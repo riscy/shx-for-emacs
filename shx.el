@@ -553,7 +553,17 @@ are sent straight through to the process to handle paging."
 
 (defun shx-insert (&rest args)
   "Insert ARGS as an output field, combined using `shx-cat'."
-  (insert (propertize (apply #'shx-cat args) 'field 'output)))
+  (let ((process (get-buffer-process (current-buffer)))
+        (pos (point))
+        (txt (propertize (apply #'shx-cat args) 'field 'output)))
+    (if (or
+         (not process)
+         (not (equal pos (marker-position (process-mark process)))))
+        (insert txt)
+      ;; if point is exactly on the process mark, insert BEFORE it:
+      (insert-before-markers txt)
+      (when (equal (point) (marker-position comint-last-output-start))
+        (set-marker comint-last-output-start pos)))))
 
 (defun shx-insert-timer-list ()
   "Insert a list of the Emacs timers currently in effect."
