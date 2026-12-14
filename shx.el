@@ -496,7 +496,7 @@ MAX-LENGTH is the length of the longest match (default 300)."
   "Return t if COMMAND is safe to call to generate markup.
 In particular whether \"(SAFE)\" prepends COMMAND's docstring."
   (declare (side-effect-free t))
-  (let ((doc (documentation command)))
+  (let ((doc (documentation command t)))
     (and doc (string-prefix-p "(SAFE)" doc))))
 
 (defun shx--reveal-kept-commands (&optional regexp insert-kept-command)
