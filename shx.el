@@ -237,8 +237,10 @@ behavior of this function by modifying `shx-directory-tracker-regexp'."
     (shx--goto-last-input-or-output)
     (let ((originating-buffer shx-buffer))
       (while (shx--search-forward shx-markup-syntax)
-        (let ((command (shx--get-user-cmd (match-string 1)))
-              (args (match-string 2)))
+        (let ((region-beg (match-beginning 0))
+              (region-end (match-end 0))
+              (command (shx--get-user-cmd (match-string 1)))
+              (command-args (match-string 2)))
           (cond
            ((not command)
             nil)
@@ -248,8 +250,8 @@ behavior of this function by modifying `shx-directory-tracker-regexp'."
              (line-end-position)
              `(help-echo "shx: this markup was unsafe/undefined")))
            (t
-            (replace-match "")   ; hide the markup
-            (funcall command args)
+            (delete-region region-beg region-end) ; hide the markup
+            (funcall command command-args)
             (set-buffer originating-buffer))))))))
 
 (defun shx--parse-output-for-triggers ()
