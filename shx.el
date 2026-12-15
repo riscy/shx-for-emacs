@@ -330,7 +330,7 @@ With non-nil WITHOUT-PREFIX, strip `shx-cmd-prefix' from each.
   (or
    (eobp)
    (let ((process (get-buffer-process (current-buffer))))
-     (and process (>= (point-marker) (process-mark process))))))
+     (and process (>= (point) (process-mark process))))))
 
 (defun shx-tokenize (str)
   "Turn STR into a list of tokens, or nil if parsing fails.
@@ -431,7 +431,7 @@ If any path is absolute, prepend `comint-file-name-prefix' to it."
 (defun shx--parse-url ()
   "Add a matched URL to `shx-urls' and apply `shx-click-file'."
   (let ((url (match-string-no-properties 0)))
-    (unless (string= url (car shx-urls)) (push url shx-urls)))
+    (unless (equal url (car shx-urls)) (push url shx-urls)))
   (add-text-properties
    (match-beginning 0)
    (match-end 0)
@@ -472,7 +472,7 @@ If optional NEW-DIRECTORY is set, use that for `default-directory'."
   "Return a form to find REGEXP on the last line of the buffer."
   `(lambda (bound)
      (let ((inhibit-field-text-motion t))
-       (when (eq (point-max) (line-end-position))
+       (when (= (point-max) (line-end-position))
          (re-search-forward ,regexp bound t)))))
 
 (defun shx--quote-regexp (delimiter &optional escape max-length)
@@ -484,7 +484,7 @@ MAX-LENGTH is the length of the longest match (default 300)."
   (setq escape (or escape "\\\\"))
   (concat delimiter
           "\\("
-          (unless (string= "" escape)
+          (unless (string= escape "")
             (concat escape escape "\\|"      ; two escapes OR
                     escape delimiter "\\|")) ; escaped delimiter
           "[^" delimiter "]"
@@ -558,11 +558,11 @@ are sent straight through to the process to handle paging."
         (txt (propertize (apply #'shx-cat args) 'field 'output)))
     (if (or
          (not process)
-         (not (equal pos (marker-position (process-mark process)))))
+         (not (eql pos (marker-position (process-mark process)))))
         (insert txt)
       ;; if point is exactly on the process mark, insert BEFORE it:
       (insert-before-markers txt)
-      (when (equal (point) (marker-position comint-last-output-start))
+      (when (eql (point) (marker-position comint-last-output-start))
         (set-marker comint-last-output-start pos)))))
 
 (defun shx-insert-timer-list ()
@@ -579,14 +579,14 @@ are sent straight through to the process to handle paging."
 (defun shx-insert-image (filename)
   "Insert image FILENAME into the buffer."
   (let* ((img-name (make-temp-file "tmp" nil ".png"))
-         (status
+         (status  ; status: int|str
           (call-process
            shx-path-to-convert nil t nil
            (expand-file-name filename)
            "-resize"
            (format "x%d>" shx-img-height)
            img-name)))
-    (when (zerop status)
+    (when (eql status 0)
       (let ((pos (point)))
         (insert-image (create-image img-name))
         (add-text-properties pos (point) `(help-echo ,filename)))))
@@ -600,14 +600,15 @@ LINE-STYLE (for example `w lp`); insert the plot in the buffer."
   (let* ((img-name (make-temp-file "tmp" nil ".png"))
          (color (face-attribute 'default :foreground))
          (filename (shx--shell-quote-no-quotation-marks filename))
-         (status
+         (status  ; int|str
           (call-process
            shx-path-to-gnuplot nil t nil "-e"
            (concat "set term png transparent truecolor;"
                    "set border lc rgb \"" color "\";"
                    "set out \"" img-name "\";"
                    plot-command "\"" filename "\"" line-style " notitle"))))
-    (when (zerop status) (shx-insert-image img-name))))
+    (when (eql status 0)
+      (shx-insert-image img-name))))
 
 (defun shx--shell-quote-no-quotation-marks (str)
   "Shell-quote STR, but strip the \"s added in some `system-type's."
@@ -808,7 +809,7 @@ If a TIMER-NUMBER is not supplied, enumerate all shx timers.
   :e /ssh:user@server#port:directory/to/file
   :e /docker:02fbc948e009:/directory/to/file"
   (setq file (car (shx-tokenize-filenames file)))
-  (if (or (string= "" file) (not file))
+  (if (or (not file) (string= file ""))
       (shx-insert 'error "Couldn't parse filename" "\n")
     (shx-insert "Editing " 'font-lock-doc-face file "\n")
     (shx--asynch-funcall #'find-file (list (expand-file-name file) t))))
@@ -876,7 +877,7 @@ See `header-line-format' for formatting options.
 \nOr, adding <header ...> in markup form to your prompt:\n
   export PS1=\"<header \\$(git rev-parse --abbrev-ref HEAD)>\\\\n$PS1\"
   export PS1=\"<header \\$(git status -s 2>/dev/null|paste -sd \\\" \\\" - )>\\\\n$PS1\""
-  (setq header-line-format (and (not (string-empty-p header)) header)))
+  (setq header-line-format (and (not (string= header "")) header)))
 
 (defun shx-cmd-help (shx-command)
   "(SAFE) Display help on the SHX-COMMAND.
@@ -889,7 +890,7 @@ If function doesn't exist (or none is supplied), read from user."
 This enables it to be accessed later using `shx-cmd-kept'."
   (let* ((command (substring-no-properties (ring-ref comint-input-ring 1)))
          (desc (read-string (format "'%s'\nDescription: " command))))
-    (if (string-empty-p desc)
+    (if (string= desc "")
         (shx-insert 'error "Description is required" "\n")
       (add-to-list 'shx-kept-commands `(,desc . ,command))
       (customize-save-variable 'shx-kept-commands shx-kept-commands)
@@ -903,7 +904,7 @@ access via \\[comint-previous-input] and \\[comint-next-input].\n
 The list containing all of these commands is `shx-kept-commands'.
 That list can be added to using `shx-cmd-keep'."
   (cond
-   ((string-empty-p regexp)
+   ((string= regexp "")
     (shx--reveal-kept-commands ".*" nil)
     (shx--hint "M-x customize-variable shx-kept-commands edits this list"))
    (t
@@ -926,7 +927,7 @@ See `Man-notify-method' for what happens when the page is ready."
   :oedit directory/to/file
   :oedit /username@server:~/directory/to/file"
   (setq file (car (shx-tokenize-filenames file)))
-  (if (or (string= "" file) (not file))
+  (if (or (not file) (string= file ""))
       (shx-insert 'error "Couldn't parse filename" "\n")
     (shx-insert "Editing " 'font-lock-doc-face file "\n")
     (find-file-other-window (expand-file-name file))))
@@ -948,7 +949,7 @@ its own to point the process back at the local filesystem.
   (let ((host (substring-no-properties (replace-regexp-in-string ":" "#" host))))
     (shx--restart-shell
      (cond
-      ((string= "" host)
+      ((string= host "")
        (getenv "HOME"))
       ((eq tramp-syntax 'default)
        (format "/ssh:%s:~" host))
@@ -963,7 +964,7 @@ its own to point the process back at the local filesystem.
             (replace-regexp-in-string ":" "#" container-id))))
       (shx--restart-shell
        (cond
-        ((string= "" host)
+        ((string= host "")
          (getenv "HOME"))
         ((eq tramp-syntax 'default)
          (format "/docker:%s:~" host))
@@ -1182,7 +1183,7 @@ This function only works when the shx minor mode is active."
   (and shx-mode
        shx-comint-advise
        (featurep 'evil-vars)
-       (not (equal evil-state 'insert))
+       (not (eq evil-state 'insert))
        (featurep 'evil-states)
        (evil-insert-state)))
 
