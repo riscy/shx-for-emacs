@@ -5,13 +5,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
     - name: Set up Python
       uses: actions/setup-python@v6
       with: { python-version: '3.10' }
     - name: Install
       run: |
-        sudo apt-get install emacs && emacs --version
+        sudo apt-get update && sudo apt-get install emacs && emacs --version
         git clone https://github.com/riscy/melpazoid.git ~/melpazoid
     - name: Run
       env:
@@ -19,6 +19,7 @@ jobs:
         RECIPE: (shx :fetcher github :repo "riscy/shx-for-emacs")
         # set this to false (or remove it) if the package isn't on MELPA:
         EXIST_OK: true
+        WARN_IS_ERROR: true
       run: |
         make -C ~/melpazoid
         emacs --batch --script ./test/script.el
