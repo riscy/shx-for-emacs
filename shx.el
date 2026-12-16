@@ -513,7 +513,7 @@ not nil, then insert the command into the current buffer."
       (shx-insert 'font-lock-constant-face
                   (car command)
                   ": "
-                  'font-lock-string-face command
+                  'font-lock-string-face
                   (cdr command)
                   "\n"))))
 
@@ -713,7 +713,7 @@ Cancel a delayed command with :stop (`shx-cmd-stop').
                   'default
                   (format " %s seconds\n" delay))
       (shx--delay-input (concat delay " sec") command))
-    (shx--hint "cancel a delayed command with :stop"))
+    (shx--hint "Cancel a delayed command with :stop"))
    (t (shx-insert 'error "delay <delay> <command>\n"))))
 
 (defun shx-cmd-pulse (args)
@@ -730,7 +730,7 @@ Cancel a pulsing command with :stop (`shx-cmd-stop').
                   'default
                   (format " every %d seconds\n" delay))
       (shx--delay-input 0 command nil delay))
-    (shx--hint "cancel a pulsing command with :stop"))
+    (shx--hint "Cancel a pulsing command with :stop"))
    (t (shx-insert 'error "pulse <delay> <command>\n"))))
 
 (defun shx-cmd-repeat (args)
@@ -748,7 +748,7 @@ Cancel a repeating command with :stop (`shx-cmd-stop').
                   (format " %d times every %d seconds\n" reps delay))
       (dotimes (ii reps)
         (shx--delay-input (* (1+ ii) delay) command)))
-    (shx--hint "cancel a repeating command with :stop"))
+    (shx--hint "Cancel a repeating command with :stop"))
    (t (shx-insert 'error "repeat <count> <delay> <command>\n"))))
 
 (defun shx-cmd-stop (timer-number)
@@ -895,7 +895,7 @@ This enables it to be accessed later using `shx-cmd-kept'."
       (add-to-list 'shx-kept-commands `(,desc . ,command))
       (customize-save-variable 'shx-kept-commands shx-kept-commands)
       (shx-insert "Keeping as " 'font-lock-doc-face desc "\n")
-      (shx--hint "type ':kept' or ':k' to see all kept commands"))))
+      (shx--hint "Type ':kept' or ':k' to see all kept commands"))))
 
 (defun shx-cmd-kept (regexp)
   "(SAFE) List the \"kept\" commands that match REGEXP.
