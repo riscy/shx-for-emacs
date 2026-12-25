@@ -192,12 +192,13 @@ In normal circumstances this input is additionally filtered by
 That means, if INPUT is a shx-command, do that command instead.
 This function overrides `comint-input-sender'."
   (let* ((regexp (concat "^" shx-leader shx-cmd-syntax))
-         (match (string-match regexp (string-trim-left input)))
-         (shx-cmd (and match (shx--get-user-cmd (match-string 1 input)))))
+         (input-trimmed (string-trim-left input))
+         (match (string-match regexp input-trimmed))
+         (shx-cmd (and match (shx--get-user-cmd (match-string 1 input-trimmed)))))
     (if (not shx-cmd)
         (comint-simple-send process input)
       (condition-case-unless-debug error-descriptor
-          (funcall shx-cmd (substitute-env-vars (match-string 2 input) t))
+          (funcall shx-cmd (substitute-env-vars (match-string 2 input-trimmed) t))
         (error (shx-insert 'error (error-message-string error-descriptor) "\n")))
       (with-current-buffer (process-buffer process)
         ;; advance the process mark to trick comint-mode
